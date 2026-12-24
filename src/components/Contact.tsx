@@ -1,0 +1,434 @@
+
+"use client";
+
+import { useState, useRef, useEffect, type FormEvent } from "react";
+import {
+    Turnstile,
+    type TurnstileInstance,
+} from "@marsidev/react-turnstile";
+
+import { motion } from "framer-motion";
+import {
+    ArrowUpRight,
+    Mail,
+    Send,
+    CheckCircle2,
+    Clock,
+    AlertCircle,
+} from "lucide-react";
+import {
+    FaGithub,
+    FaLinkedin,
+} from "react-icons/fa";
+import {
+    SiHackerrank,
+    SiLeetcode,
+} from "react-icons/si";
+
+export default function Contact() {
+    const [loading, setLoading] = useState(false);
+    const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+    const [turnstileToken, setTurnstileToken] =
+        useState<string | null>(null);
+
+    const [errorMessage, setErrorMessage] = useState("");
+    const [cooldownUntil, setCooldownUntil] = useState(0);
+    const [remainingSeconds, setRemainingSeconds] = useState(0);
+    const submittingRef = useRef(false);
+
+    useEffect(() => {
+        if (!cooldownUntil) return;
+
+        const timer = window.setInterval(() => {
+            const remaining = Math.max(
+                0,
+                Math.ceil((cooldownUntil - Date.now()) / 1000)
+            );
+            setRemainingSeconds(remaining);
+            if (remaining === 0) {
+                window.clearInterval(timer);
+            }
+        }, 1000);
+
+        return () => window.clearInterval(timer);
+    }, [cooldownUntil]);
+
+    const cooldownLabel = `${Math.floor(remainingSeconds / 60)}:${String(
+        remainingSeconds % 60
+    ).padStart(2, "0")}`;
+
+    const turnstileRef = useRef<TurnstileInstance>(null);
+
+    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (submittingRef.current || loading || remainingSeconds > 0 || !turnstileToken) {
+            return;
+        }
+
+        const form = event.currentTarget;
+
+        submittingRef.current = true;
+        setErrorMessage("");
+        setLoading(true);
+        setStatus("idle");
+
+        try {
+            const formData = new FormData(form);
+
+            const payload = {
+                name: formData.get("name"),
+                email: formData.get("email"),
+                subject: formData.get("subject"),
+                message: formData.get("message"),
+                turnstileToken,
+            };
+
+            const response = await fetch("/api/contact", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const result = await response.json().catch(() => null);
+
+            if (response.status === 429) {
+                const retryAfter = Number(
+                    response.headers.get("Retry-After") ?? result?.retryAfter
+                );
+                const seconds = Number.isFinite(retryAfter) && retryAfter > 0
+                    ? Math.ceil(retryAfter)
+                    : 60;
+
+                setCooldownUntil(Date.now() + seconds * 1000);
+                setRemainingSeconds(seconds);
+                setErrorMessage("Too many requests. Please wait before trying again.");
+                setStatus("error");
+                return;
+            }
+
+            if (!response.ok || !result?.success) {
+                throw new Error(
+                    typeof result?.message === "string"
+                        ? result.message
+                        : "Unable to send your message."
+                );
+            }
+
+            setStatus("success");
+            form.reset();
+
+        } catch (error) {
+            console.error("Contact form error:", error);
+            setErrorMessage(
+                error instanceof Error && !(error instanceof TypeError)
+                    ? error.message
+                    : "Unable to send your message. Please try again or email me directly."
+            );
+            setStatus("error");
+
+        } finally {
+            setTurnstileToken(null);
+            turnstileRef.current?.reset();
+            submittingRef.current = false;
+            setLoading(false);
+        }
+    }
+
+
+
+    return (
+        <section className="contact-section" id="contact">
+            <div className="contact-container">
+
+                {/* HEADER */}
+
+                <motion.div
+                    className="contact-header"
+                    initial={{ opacity: 0, y: 30 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.7 }}
+                >
+                    <span className="contact-eyebrow">
+                        05 / GET IN TOUCH
+                    </span>
+
+                    <h2 className="contact-title">
+                        Let&apos;s Work
+                        <span> Together.</span>
+                    </h2>
+
+                    <p className="contact-intro">
+                        Have an interesting project, an opportunity,
+                        or just want to connect? I&apos;d love to hear from you.
+                        Let&apos;s create something meaningful together.
+                    </p>
+                </motion.div>
+
+                {/* CONTACT CONTENT */}
+
+                <div className="contact-grid">
+
+                    {/* LEFT SIDE */}
+
+                    <motion.div
+                        className="contact-info"
+                        initial={{ opacity: 0, x: -35 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.7 }}
+                    >
+                        <span className="contact-small-heading">
+                            HAVE A PROJECT IN MIND?
+                        </span>
+
+                        <h3>
+                            Let&apos;s turn your
+                            <br />
+                            ideas into <span>reality.</span>
+                        </h3>
+
+                        <p className="contact-description">
+                            I&apos;m always open to discussing new projects,
+                            creative ideas and opportunities to be part
+                            of something great.
+                        </p>
+
+                        {/* EMAIL */}
+
+                        <a
+                            href="https://mail.google.com/mail/?view=cm&fs=1&to=sujalyadav328@gmail.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="contact-email"
+                        >
+                            <span className="contact-icon">
+                                <Mail size={21} />
+                            </span>
+
+                            <span className="contact-email-text">
+                                <small>EMAIL ME AT</small>
+                                <strong>sujalyadav328@gmail.com</strong>
+                            </span>
+
+                            <ArrowUpRight size={19} />
+                        </a>
+
+                        {/* SOCIAL LINKS */}
+
+                        <div className="contact-socials">
+                            <span>FIND ME ON</span>
+
+                            <a
+                                href="https://github.com/29sujal"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="GitHub profile"
+                            >
+                                <FaGithub size={19} />
+                                GitHub
+                                <ArrowUpRight size={14} />
+                            </a>
+                            <a
+                                href="https://www.linkedin.com/in/sujal-yadav-7547b4252"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="LinkedIn profile"
+                            >
+                                <FaLinkedin size={19} />
+                                LinkedIn
+                                <ArrowUpRight size={14} />
+                            </a>
+                            <a
+                                href="https://www.hackerrank.com/profile/sujalyadav915"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="HackerRank profile"
+                            >
+                                <SiHackerrank size={19} />
+                                HackerRank
+                                <ArrowUpRight size={14} />
+                            </a>
+
+                            <a
+                                href="https://leetcode.com/u/Sujal290"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="LeetCode profile"
+                            >
+                                <SiLeetcode size={19} />
+                                LeetCode
+                                <ArrowUpRight size={14} />
+                            </a>
+                        </div>
+
+                        <div className="contact-availability">
+                            <span className="availability-dot" />
+                            Open to opportunities and collaborations
+                        </div>
+                    </motion.div>
+
+                    {/* RIGHT SIDE - FORM */}
+
+                    <motion.div
+                        className="contact-form-wrapper"
+                        initial={{ opacity: 0, x: 35 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.7 }}
+                    >
+                        <div className="contact-form-heading">
+                            <span>01 / SEND A MESSAGE</span>
+                            <h3>Drop me a line.</h3>
+                        </div>
+
+                        <form
+                            className="contact-form"
+                            onSubmit={handleSubmit}
+                        >
+                            <div className="contact-form-row">
+                                <div className="contact-field">
+                                    <label htmlFor="contact-name">
+                                        Your Name
+                                    </label>
+                                    <input
+                                        id="contact-name"
+                                        name="name"
+                                        type="text"
+                                        placeholder="John Doe"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="contact-field">
+                                    <label htmlFor="contact-email">
+                                        Your Email
+                                    </label>
+                                    <input
+                                        id="contact-email"
+                                        name="email"
+                                        type="email"
+                                        placeholder="john@example.com"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="contact-field">
+                                <label htmlFor="contact-subject">
+                                    Subject
+                                </label>
+                                <input
+                                    id="contact-subject"
+                                    name="subject"
+                                    type="text"
+                                    placeholder="What's this about?"
+                                    required
+                                />
+                            </div>
+
+                            <div className="contact-field">
+                                <label htmlFor="contact-message">
+                                    Your Message
+                                </label>
+                                <textarea
+                                    id="contact-message"
+                                    name="message"
+                                    rows={5}
+                                    placeholder="Tell me about your project or idea..."
+                                    required
+                                />
+                            </div>
+
+
+                            <div className="contact-turnstile">
+                                {siteKey ? (
+                                    <Turnstile
+                                        ref={turnstileRef}
+                                        siteKey={siteKey}
+                                        onSuccess={(token) => {
+                                            setTurnstileToken(token);
+                                        }}
+                                        onExpire={() => {
+                                            setTurnstileToken(null);
+                                            turnstileRef.current?.reset();
+                                        }}
+                                        onError={() => {
+                                            setTurnstileToken(null);
+                                        }}
+                                        options={{
+                                            theme: "dark",
+                                            size: "flexible",
+                                            appearance: "interaction-only",
+                                        }}
+                                    />
+                                ) : (
+                                    <p className="contact-status error" role="alert">
+                                        Security verification is unavailable.
+                                    </p>
+                                )}
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="contact-submit"
+                                disabled={loading || remainingSeconds > 0 || !turnstileToken}
+                            >
+                                {loading ? (
+                                    <>
+                                        Sending...
+                                    </>
+                                ) : remainingSeconds > 0 ? (
+                                    <>
+                                        <Clock size={17} />
+                                        Try again in {cooldownLabel}
+                                    </>
+                                ) : (
+                                    <>
+                                        Send Message
+                                        <Send size={17} />
+                                    </>
+                                )}
+                            </button>
+
+                            {status === "success" && (
+                                <p className="contact-status success" role="status">
+                                    <CheckCircle2 size={17} />
+                                    Message sent successfully! Thank you.
+                                </p>
+                            )}
+
+                            {status === "error" && (
+                                <p className="contact-status error" role="alert">
+                                    <AlertCircle size={17} />
+                                    {errorMessage.startsWith("Too many requests.") && remainingSeconds === 0
+                                        ? "The waiting period has ended. Please try again."
+                                        : errorMessage}
+                                </p>
+                            )}
+                        </form>
+                    </motion.div>
+
+                </div>
+
+                {/* BOTTOM NOTE */}
+
+                <div className="contact-bottom">
+                    <span>HAVE A GREAT IDEA? LET&apos;S BUILD IT.</span>
+
+                    <a href="#contact">
+                        SAY HELLO
+                        <ArrowUpRight size={16} />
+                    </a>
+                </div>
+
+            </div>
+        </section>
+    );
+}
