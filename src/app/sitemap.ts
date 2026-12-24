@@ -1,13 +1,10 @@
-
 import type { MetadataRoute } from "next";
+import { siteConfig } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl =
-    process.env.SITE_URL || "http://localhost:3000";
-
-  return [
-    {
-      url: siteUrl,
-    },
-  ];
+    return [
+        {
+            url: `${siteConfig.url}/`,
+        },
+    ];
 }

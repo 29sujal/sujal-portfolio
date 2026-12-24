@@ -2,18 +2,21 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import StructuredData from "@/components/StructuredData";
+import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: {
-    default: "Sujal Yadav | Full Stack Developer",
+    default: siteConfig.title,
     template: "%s | Sujal Yadav",
   },
-  metadataBase: new URL(
-    process.env.SITE_URL || "http://localhost:3000"
-  ),
 
-  description:
-    "Sujal Yadav is a Full Stack Developer specializing in React.js, Next.js, JavaScript, Node.js, Express.js and MongoDB. Explore his projects, technical skills and web development portfolio.",
+  metadataBase: new URL(siteConfig.url),
+
+  description: siteConfig.description,
+
+  alternates: {
+    canonical: "/",
+  },
 
   keywords: [
     "Sujal Yadav",
@@ -28,14 +31,15 @@ export const metadata: Metadata = {
     "Web Developer Portfolio",
   ],
 
-  authors: [{ name: "Sujal Yadav" }],
-  creator: "Sujal Yadav",
-  publisher: "Sujal Yadav",
+  authors: [{ name: siteConfig.name }],
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
 
   openGraph: {
     type: "website",
     locale: "en_IN",
-    title: "Sujal Yadav | Full Stack Developer",
+    url: siteConfig.url,
+    title: siteConfig.title,
     description:
       "Explore the portfolio of Sujal Yadav, a Full Stack Developer building modern web applications with React.js, Next.js and the MERN stack.",
     siteName: "Sujal Yadav Portfolio",
@@ -43,7 +47,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Sujal Yadav | Full Stack Developer",
+    title: siteConfig.title,
     description:
       "Full Stack Developer specializing in React.js, Next.js and MERN stack development. Explore my work and projects.",
   },
@@ -54,10 +58,12 @@ export const metadata: Metadata = {
     googleBot: {
       index: true,
       follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
     },
   },
 };
-
 
 export default function RootLayout({
   children,
@@ -73,4 +79,3 @@ export default function RootLayout({
     </html>
   );
 }
-
