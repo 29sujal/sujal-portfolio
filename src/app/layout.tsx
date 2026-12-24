@@ -11,8 +11,12 @@ export const metadata: Metadata = {
   },
 
   metadataBase: new URL(siteConfig.url),
+  verification: {
+    google: "-aTh7unEo_i08-G45O_XoPQuKnqfqn-4PpD2N644Q8c",
+  },
 
   description: siteConfig.description,
+
 
   alternates: {
     canonical: "/",
