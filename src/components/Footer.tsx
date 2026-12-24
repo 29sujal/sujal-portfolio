@@ -1,13 +1,9 @@
-
 "use client";
 
 import { motion } from "framer-motion";
 import { ArrowUpRight, ArrowUp, Mail } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import {
-    SiLeetcode,
-    SiHackerrank
-} from "react-icons/si";
+import { SiLeetcode, SiHackerrank } from "react-icons/si";
 
 const footerLinks = [
     { name: "Home", href: "#home" },
@@ -59,7 +55,10 @@ export default function Footer({ currentYear }: FooterProps) {
                             {footerLinks.map((link) => (
                                 <a key={link.name} href={link.href}>
                                     {link.name}
-                                    <ArrowUpRight size={13} />
+                                    <ArrowUpRight
+                                        size={13}
+                                        aria-hidden="true"
+                                    />
                                 </a>
                             ))}
                         </div>
@@ -75,9 +74,9 @@ export default function Footer({ currentYear }: FooterProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <FaGithub size={17} />
+                            <FaGithub size={17} aria-hidden="true" />
                             GitHub
-                            <ArrowUpRight size={13} />
+                            <ArrowUpRight size={13} aria-hidden="true" />
                         </a>
 
                         <a
@@ -85,9 +84,9 @@ export default function Footer({ currentYear }: FooterProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <FaLinkedin size={17} />
+                            <FaLinkedin size={17} aria-hidden="true" />
                             LinkedIn
-                            <ArrowUpRight size={13} />
+                            <ArrowUpRight size={13} aria-hidden="true" />
                         </a>
 
                         <a
@@ -95,9 +94,9 @@ export default function Footer({ currentYear }: FooterProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <Mail size={17} />
+                            <Mail size={17} aria-hidden="true" />
                             Email Me
-                            <ArrowUpRight size={13} />
+                            <ArrowUpRight size={13} aria-hidden="true" />
                         </a>
 
                         <a
@@ -105,9 +104,9 @@ export default function Footer({ currentYear }: FooterProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <SiLeetcode size={17} />
+                            <SiLeetcode size={17} aria-hidden="true" />
                             LeetCode
-                            <ArrowUpRight size={13} />
+                            <ArrowUpRight size={13} aria-hidden="true" />
                         </a>
 
                         <a
@@ -115,9 +114,9 @@ export default function Footer({ currentYear }: FooterProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <SiHackerrank size={17} />
+                            <SiHackerrank size={17} aria-hidden="true" />
                             HackerRank
-                            <ArrowUpRight size={13} />
+                            <ArrowUpRight size={13} aria-hidden="true" />
                         </a>
                     </div>
 
@@ -141,7 +140,7 @@ export default function Footer({ currentYear }: FooterProps) {
                     <a href="#home" className="footer-back-top">
                         BACK TO TOP
                         <span>
-                            <ArrowUp size={15} />
+                            <ArrowUp size={15} aria-hidden="true" />
                         </span>
                     </a>
 

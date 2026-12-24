@@ -209,7 +209,7 @@ export default function Contact() {
                             className="contact-email"
                         >
                             <span className="contact-icon">
-                                <Mail size={21} />
+                                <Mail size={21} aria-hidden="true" />
                             </span>
 
                             <span className="contact-email-text">
@@ -217,7 +217,7 @@ export default function Contact() {
                                 <strong>sujalyadav328@gmail.com</strong>
                             </span>
 
-                            <ArrowUpRight size={19} />
+                            <ArrowUpRight size={19} aria-hidden="true" />
                         </a>
 
                         {/* SOCIAL LINKS */}
@@ -231,9 +231,9 @@ export default function Contact() {
                                 rel="noopener noreferrer"
                                 aria-label="GitHub profile"
                             >
-                                <FaGithub size={19} />
+                                <FaGithub size={19} aria-hidden="true" />
                                 GitHub
-                                <ArrowUpRight size={14} />
+                                <ArrowUpRight size={14} aria-hidden="true" />
                             </a>
                             <a
                                 href="https://www.linkedin.com/in/sujal-yadav-7547b4252"
@@ -241,9 +241,9 @@ export default function Contact() {
                                 rel="noopener noreferrer"
                                 aria-label="LinkedIn profile"
                             >
-                                <FaLinkedin size={19} />
+                                <FaLinkedin size={19} aria-hidden="true" />
                                 LinkedIn
-                                <ArrowUpRight size={14} />
+                                <ArrowUpRight size={14} aria-hidden="true" />
                             </a>
                             <a
                                 href="https://www.hackerrank.com/profile/sujalyadav915"
@@ -251,9 +251,9 @@ export default function Contact() {
                                 rel="noopener noreferrer"
                                 aria-label="HackerRank profile"
                             >
-                                <SiHackerrank size={19} />
+                                <SiHackerrank size={19} aria-hidden="true" />
                                 HackerRank
-                                <ArrowUpRight size={14} />
+                                <ArrowUpRight size={14} aria-hidden="true" />
                             </a>
 
                             <a
@@ -262,9 +262,9 @@ export default function Contact() {
                                 rel="noopener noreferrer"
                                 aria-label="LeetCode profile"
                             >
-                                <SiLeetcode size={19} />
+                                <SiLeetcode size={19} aria-hidden="true" />
                                 LeetCode
-                                <ArrowUpRight size={14} />
+                                <ArrowUpRight size={14} aria-hidden="true" />
                             </a>
                         </div>
 
@@ -387,20 +387,20 @@ export default function Contact() {
                                     </>
                                 ) : remainingSeconds > 0 ? (
                                     <>
-                                        <Clock size={17} />
+                                        <Clock size={17} aria-hidden="true" />
                                         Try again in {cooldownLabel}
                                     </>
                                 ) : (
                                     <>
                                         Send Message
-                                        <Send size={17} />
+                                        <Send size={17} aria-hidden="true" />
                                     </>
                                 )}
                             </button>
 
                             {status === "success" && (
                                 <p className="contact-status success" role="status">
-                                    <CheckCircle2 size={17} />
+                                    <CheckCircle2 size={17} aria-hidden="true" />
                                     Message sent successfully! Thank you.
                                 </p>
                             )}
@@ -409,12 +409,12 @@ export default function Contact() {
                                 errorMessage.startsWith("Too many requests.") &&
                                     remainingSeconds === 0 ? (
                                     <p className="contact-status success" role="status">
-                                        <CheckCircle2 size={17} />
+                                        <CheckCircle2 size={17} aria-hidden="true" />
                                         The waiting period has ended. You can try again.
                                     </p>
                                 ) : (
                                     <p className="contact-status error" role="alert">
-                                        <AlertCircle size={17} />
+                                        <AlertCircle size={17} aria-hidden="true" />
                                         {errorMessage}
                                     </p>
                                 )
@@ -431,7 +431,7 @@ export default function Contact() {
 
                     <a href="#contact">
                         SAY HELLO
-                        <ArrowUpRight size={16} />
+                        <ArrowUpRight size={16} aria-hidden="true" />
                     </a>
                 </div>
 
