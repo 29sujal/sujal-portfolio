@@ -187,6 +187,39 @@ export async function POST(request: Request) {
             );
         }
 
+        // TURNSTILE HOSTNAME AND ACTION VALIDATION
+
+        const isLocalDevelopment =
+            process.env.NODE_ENV === "development" &&
+            process.env.VERCEL !== "1";
+
+        if (!isLocalDevelopment) {
+            const expectedHostname =
+                "sujalyadav-portfolio.vercel.app";
+
+            const expectedAction = "contact";
+
+            if (
+                verification.hostname !== expectedHostname ||
+                verification.action !== expectedAction
+            ) {
+                console.warn("Turnstile verification mismatch:", {
+                    hostname: verification.hostname,
+                    action: verification.action,
+                });
+
+                return NextResponse.json(
+                    {
+                        message:
+                            "Security verification failed. Please try again.",
+                    },
+                    { status: 403 }
+                );
+            }
+        }
+
+        // SEND EMAIL USING RESEND
+
         // SEND EMAIL USING RESEND
 
         const resend = new Resend(apiKey);

@@ -366,6 +366,7 @@ export default function Contact() {
                                             theme: "dark",
                                             size: "flexible",
                                             appearance: "interaction-only",
+                                            action: "contact",
                                         }}
                                     />
                                 ) : (
@@ -405,12 +406,18 @@ export default function Contact() {
                             )}
 
                             {status === "error" && (
-                                <p className="contact-status error" role="alert">
-                                    <AlertCircle size={17} />
-                                    {errorMessage.startsWith("Too many requests.") && remainingSeconds === 0
-                                        ? "The waiting period has ended. Please try again."
-                                        : errorMessage}
-                                </p>
+                                errorMessage.startsWith("Too many requests.") &&
+                                    remainingSeconds === 0 ? (
+                                    <p className="contact-status success" role="status">
+                                        <CheckCircle2 size={17} />
+                                        The waiting period has ended. You can try again.
+                                    </p>
+                                ) : (
+                                    <p className="contact-status error" role="alert">
+                                        <AlertCircle size={17} />
+                                        {errorMessage}
+                                    </p>
+                                )
                             )}
                         </form>
                     </motion.div>
