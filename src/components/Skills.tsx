@@ -17,21 +17,25 @@ const skillCategories = [
     {
         number: "01",
         title: "Frontend Development",
-        description: "Building responsive and interactive user interfaces.",
+        description:
+            "Building responsive, interactive and accessible user interfaces.",
         icon: Code2,
         skills: [
             "HTML5",
             "CSS3",
             "JavaScript",
+            "TypeScript",
             "React.js",
             "Next.js",
             "Tailwind CSS",
+            "Framer Motion",
         ],
     },
     {
         number: "02",
         title: "Backend Development",
-        description: "Developing server-side applications and APIs.",
+        description:
+            "Developing server-side applications and REST APIs.",
         icon: Server,
         skills: [
             "Node.js",
@@ -43,33 +47,38 @@ const skillCategories = [
     },
     {
         number: "03",
-        title: "Database Management",
-        description: "Working with databases and managing application data.",
+        title: "Databases & Caching",
+        description:
+            "Managing application data and working with database and caching technologies.",
         icon: Database,
         skills: [
             "MongoDB",
             "MySQL",
             "Mongoose",
+            "Redis",
         ],
     },
     {
         number: "04",
         title: "Tools & Platforms",
-        description: "Development tools and version control workflows.",
+        description:
+            "Development tools, version control and deployment workflows.",
         icon: Wrench,
         skills: [
             "Git",
             "GitHub",
             "Postman",
             "VS Code",
+            "GitHub Actions",
             "Render",
             "Vercel",
         ],
     },
     {
         number: "05",
-        title: "Libraries & Technologies",
-        description: "Integrating libraries and technologies into applications.",
+        title: "Libraries & Integrations",
+        description:
+            "Integrating libraries and third-party services into web applications.",
         icon: Layers,
         skills: [
             "Redux Toolkit",
@@ -78,19 +87,25 @@ const skillCategories = [
             "Razorpay",
             "Cloudinary",
             "Gemini API",
+            "Resend",
+            "Cloudflare Turnstile",
         ],
     },
     {
         number: "06",
         title: "Web Fundamentals",
-        description: "Understanding the foundations of modern web development.",
+        description:
+            "Applying modern web development, security and performance practices.",
         icon: Globe,
         skills: [
             "Responsive Design",
             "Authentication",
+            "RBAC",
             "CRUD Operations",
             "API Integration",
-            "Deployment",
+            "Rate Limiting",
+            "Input Validation",
+            "Technical SEO",
         ],
     },
 ];

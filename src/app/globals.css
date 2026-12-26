@@ -2274,3 +2274,41 @@ button {
 .contact-status svg {
     flex-shrink: 0;
 }
+
+
+/* Append to the end of src/app/globals.css. */
+
+.contact-field {
+    min-width: 0;
+}
+
+.contact-field input[aria-invalid="true"],
+.contact-field textarea[aria-invalid="true"] {
+    border-color: #ff7777;
+}
+
+.contact-field input[aria-invalid="true"]:focus,
+.contact-field textarea[aria-invalid="true"]:focus {
+    border-color: #ff7777;
+    box-shadow: 0 0 0 2px rgba(255, 119, 119, 0.15);
+}
+
+.contact-field-error {
+    color: #ff9999;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.contact-form input:read-only,
+.contact-form textarea:read-only {
+    cursor: wait;
+}
+
+@media (max-width: 600px) {
+    .contact-field input,
+    .contact-field textarea {
+        font-size: 16px;
+    }
+}

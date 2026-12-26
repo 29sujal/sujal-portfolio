@@ -1,7 +1,7 @@
-
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { contactRateLimit } from "@/lib/ratelimit";
+import { normalizeContact, validateContact } from "@/lib/contact-validation";
 
 type TurnstileResponse = {
     success: boolean;
@@ -16,17 +16,14 @@ export async function POST(request: Request) {
         const recipient = process.env.CONTACT_EMAIL;
         const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
 
-        // CHECK ENVIRONMENT VARIABLES
-
         if (!apiKey || !recipient || !turnstileSecret) {
             return NextResponse.json(
-                { message: "Contact service is not configured." },
+                { message: "Contact service is temporarily unavailable. Please try again later." },
                 { status: 500 }
             );
         }
 
-        // IDENTIFY VISITOR
-
+        // Identify the visitor and keep the existing distributed rate limit.
         const ip =
             process.env.VERCEL === "1"
                 ? request.headers
@@ -36,8 +33,6 @@ export async function POST(request: Request) {
                 : "localhost";
 
         const identifier = ip || "unknown";
-
-        // RATE LIMITING
 
         try {
             const { success, limit, remaining, reset } =
@@ -51,8 +46,7 @@ export async function POST(request: Request) {
 
                 return NextResponse.json(
                     {
-                        message:
-                            "Too many requests. Please try again later.",
+                        message: "Too many requests. Please try again later.",
                         retryAfter,
                     },
                     {
@@ -61,9 +55,7 @@ export async function POST(request: Request) {
                             "Retry-After": String(retryAfter),
                             "X-RateLimit-Limit": String(limit),
                             "X-RateLimit-Remaining": String(remaining),
-                            "X-RateLimit-Reset": String(
-                                Math.ceil(reset / 1000)
-                            ),
+                            "X-RateLimit-Reset": String(Math.ceil(reset / 1000)),
                         },
                     }
                 );
@@ -72,16 +64,12 @@ export async function POST(request: Request) {
             console.error("Rate limiting error:", error);
 
             return NextResponse.json(
-                {
-                    message:
-                        "Contact service is temporarily unavailable. Please try again later.",
-                },
+                { message: "Contact service is temporarily unavailable. Please try again later." },
                 { status: 503 }
             );
         }
 
-        // VALIDATE REQUEST DATA
-
+        // Validate the submitted data even if frontend validation is bypassed.
         const body = await request.json().catch(() => null);
 
         if (
@@ -97,47 +85,28 @@ export async function POST(request: Request) {
             );
         }
 
-        const name = body.name.trim();
-        const email = body.email.trim();
-        const subject = body.subject.trim();
-        const message = body.message.trim();
+        const values = normalizeContact({
+            name: body.name,
+            email: body.email,
+            subject: body.subject,
+            message: body.message,
+        });
 
-        // REQUIRED FIELD VALIDATION
+        const fieldErrors = validateContact(values);
 
-        if (!name || !email || !subject || !message) {
+        if (Object.keys(fieldErrors).length > 0) {
             return NextResponse.json(
-                { message: "All fields are required." },
+                {
+                    message: "Please correct the highlighted fields.",
+                    fieldErrors,
+                },
                 { status: 400 }
             );
         }
 
-        // FIELD LENGTH VALIDATION
+        const { name, email, subject, message } = values;
 
-        if (
-            name.length > 100 ||
-            email.length > 254 ||
-            subject.length > 150 ||
-            message.length > 5000
-        ) {
-            return NextResponse.json(
-                { message: "One or more fields are too long." },
-                { status: 400 }
-            );
-        }
-
-        // EMAIL VALIDATION
-
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (!emailRegex.test(email)) {
-            return NextResponse.json(
-                { message: "Please enter a valid email address." },
-                { status: 400 }
-            );
-        }
-
-        // TURNSTILE TOKEN VALIDATION
-
+        // Verify the Turnstile token before sending any email.
         if (
             typeof body.turnstileToken !== "string" ||
             !body.turnstileToken.trim() ||
@@ -149,54 +118,56 @@ export async function POST(request: Request) {
             );
         }
 
-        // VERIFY TOKEN WITH CLOUDFLARE
+        let verification: TurnstileResponse;
 
-        const verificationResponse = await fetch(
-            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    secret: turnstileSecret,
-                    response: body.turnstileToken,
-                }),
-                cache: "no-store",
-                signal: AbortSignal.timeout(10000),
+        try {
+            const verificationResponse = await fetch(
+                "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        secret: turnstileSecret,
+                        response: body.turnstileToken,
+                    }),
+                    cache: "no-store",
+                    signal: AbortSignal.timeout(10000),
+                }
+            );
+
+            if (!verificationResponse.ok) {
+                return NextResponse.json(
+                    { message: "Security verification is temporarily unavailable. Please try again." },
+                    { status: 502 }
+                );
             }
-        );
 
-        if (!verificationResponse.ok) {
+            verification = await verificationResponse.json();
+        } catch (error) {
+            console.error("Turnstile verification error:", error);
+
             return NextResponse.json(
-                { message: "Security verification is unavailable." },
+                { message: "Security verification is temporarily unavailable. Please try again." },
                 { status: 502 }
             );
         }
 
-        const verification: TurnstileResponse =
-            await verificationResponse.json();
-
         if (verification.success !== true) {
             return NextResponse.json(
-                {
-                    message:
-                        "Security verification failed. Please try again.",
-                },
+                { message: "Security verification failed. Please try again." },
                 { status: 403 }
             );
         }
 
-        // TURNSTILE HOSTNAME AND ACTION VALIDATION
-
+        // Keep the existing production hostname and action checks.
         const isLocalDevelopment =
             process.env.NODE_ENV === "development" &&
             process.env.VERCEL !== "1";
 
         if (!isLocalDevelopment) {
-            const expectedHostname =
-                "sujalyadav-portfolio.vercel.app";
-
+            const expectedHostname = "sujalyadav-portfolio.vercel.app";
             const expectedAction = "contact";
 
             if (
@@ -209,19 +180,13 @@ export async function POST(request: Request) {
                 });
 
                 return NextResponse.json(
-                    {
-                        message:
-                            "Security verification failed. Please try again.",
-                    },
+                    { message: "Security verification failed. Please try again." },
                     { status: 403 }
                 );
             }
         }
 
-        // SEND EMAIL USING RESEND
-
-        // SEND EMAIL USING RESEND
-
+        // Provider errors stay in server logs, not the public response.
         const resend = new Resend(apiKey);
 
         const { data, error } = await resend.emails.send({
@@ -245,27 +210,21 @@ ${message}
             console.error("Resend error:", error);
 
             return NextResponse.json(
-                { message: "Unable to send your message." },
+                { message: "The email service could not send your message. Please try again later or email me directly." },
                 { status: 502 }
             );
         }
-
-        // SUCCESS RESPONSE
 
         return NextResponse.json({
             success: true,
             message: "Message sent successfully!",
             id: data?.id,
         });
-
     } catch (error) {
         console.error("Contact API error:", error);
 
         return NextResponse.json(
-            {
-                message:
-                    "Something went wrong. Please try again.",
-            },
+            { message: "Something went wrong. Please try again or email me directly." },
             { status: 500 }
         );
     }

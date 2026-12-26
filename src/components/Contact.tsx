@@ -1,7 +1,15 @@
-
 "use client";
 
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { useState, useRef, useEffect, type FormEvent, type ChangeEvent, type FocusEvent } from "react";
+import {
+    CONTACT_FIELDS,
+    CONTACT_LIMITS,
+    normalizeContact,
+    validateContact,
+    validateContactField,
+    type ContactErrors,
+    type ContactField,
+} from "@/lib/contact-validation";
 import {
     Turnstile,
     type TurnstileInstance,
@@ -32,6 +40,8 @@ export default function Contact() {
         useState<string | null>(null);
 
     const [errorMessage, setErrorMessage] = useState("");
+    const [fieldErrors, setFieldErrors] = useState<ContactErrors>({});
+    const [turnstileError, setTurnstileError] = useState("");
     const [cooldownUntil, setCooldownUntil] = useState(0);
     const [remainingSeconds, setRemainingSeconds] = useState(0);
     const submittingRef = useRef(false);
@@ -62,6 +72,58 @@ export default function Contact() {
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 
+    function focusFirstError(form: HTMLFormElement, errors: ContactErrors) {
+        const firstField = CONTACT_FIELDS.find((field) => errors[field]);
+
+        if (firstField) {
+            const input = form.elements.namedItem(firstField);
+            if (input instanceof HTMLElement) input.focus();
+        }
+    }
+
+    function getFieldProps(field: ContactField) {
+        return {
+            name: field,
+            maxLength: CONTACT_LIMITS[field],
+            required: true,
+            readOnly: loading,
+            "aria-invalid": Boolean(fieldErrors[field]),
+            "aria-describedby": fieldErrors[field]
+                ? `contact-${field}-error`
+                : undefined,
+            onBlur: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                const value = event.currentTarget.value;
+                const error = validateContactField(field, value);
+
+                setFieldErrors((previous) => ({
+                    ...previous,
+                    [field]: error,
+                }));
+            },
+            onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                const value = event.currentTarget.value;
+
+                // Revalidate a field while the user corrects an existing error.
+                setFieldErrors((previous) => {
+                    if (!previous[field]) return previous;
+
+                    return {
+                        ...previous,
+                        [field]: validateContactField(field, value),
+                    };
+                });
+            },
+        };
+    }
+
+    function renderFieldError(field: ContactField) {
+        return fieldErrors[field] ? (
+            <p id={`contact-${field}-error`} className="contact-field-error" role="alert">
+                {fieldErrors[field]}
+            </p>
+        ) : null;
+    }
+
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -70,22 +132,30 @@ export default function Contact() {
         }
 
         const form = event.currentTarget;
+        const formData = new FormData(form);
+        const values = normalizeContact({
+            name: String(formData.get("name") ?? ""),
+            email: String(formData.get("email") ?? ""),
+            subject: String(formData.get("subject") ?? ""),
+            message: String(formData.get("message") ?? ""),
+        });
 
-        submittingRef.current = true;
+        const errors = validateContact(values);
+        setFieldErrors(errors);
         setErrorMessage("");
-        setLoading(true);
         setStatus("idle");
 
-        try {
-            const formData = new FormData(form);
+        // Stop locally without calling the API or consuming a rate-limit attempt.
+        if (Object.keys(errors).length > 0) {
+            focusFirstError(form, errors);
+            return;
+        }
 
-            const payload = {
-                name: formData.get("name"),
-                email: formData.get("email"),
-                subject: formData.get("subject"),
-                message: formData.get("message"),
-                turnstileToken,
-            };
+        submittingRef.current = true;
+        setLoading(true);
+
+        try {
+            const payload = { ...values, turnstileToken };
 
             const response = await fetch("/api/contact", {
                 method: "POST",
@@ -112,6 +182,24 @@ export default function Contact() {
                 return;
             }
 
+            if (response.status === 400 && result?.fieldErrors) {
+                const errors: ContactErrors = {};
+
+                for (const field of CONTACT_FIELDS) {
+                    const error = result.fieldErrors[field];
+
+                    if (typeof error === "string") errors[field] = error;
+                }
+
+                if (Object.keys(errors).length > 0) {
+                    setFieldErrors(errors);
+                    focusFirstError(form, errors);
+                    setErrorMessage("Please correct the highlighted fields.");
+                    setStatus("error");
+                    return;
+                }
+            }
+
             if (!response.ok || !result?.success) {
                 throw new Error(
                     typeof result?.message === "string"
@@ -122,6 +210,7 @@ export default function Contact() {
 
             setStatus("success");
             form.reset();
+            setFieldErrors({});
 
         } catch (error) {
             console.error("Contact form error:", error);
@@ -291,6 +380,7 @@ export default function Contact() {
                         <form
                             className="contact-form"
                             onSubmit={handleSubmit}
+                            noValidate
                         >
                             <div className="contact-form-row">
                                 <div className="contact-field">
@@ -299,11 +389,12 @@ export default function Contact() {
                                     </label>
                                     <input
                                         id="contact-name"
-                                        name="name"
                                         type="text"
                                         placeholder="John Doe"
-                                        required
+                                        autoComplete="name"
+                                        {...getFieldProps("name")}
                                     />
+                                    {renderFieldError("name")}
                                 </div>
 
                                 <div className="contact-field">
@@ -312,11 +403,12 @@ export default function Contact() {
                                     </label>
                                     <input
                                         id="contact-email"
-                                        name="email"
                                         type="email"
                                         placeholder="john@example.com"
-                                        required
+                                        autoComplete="email"
+                                        {...getFieldProps("email")}
                                     />
+                                    {renderFieldError("email")}
                                 </div>
                             </div>
 
@@ -326,11 +418,11 @@ export default function Contact() {
                                 </label>
                                 <input
                                     id="contact-subject"
-                                    name="subject"
                                     type="text"
                                     placeholder="What's this about?"
-                                    required
+                                    {...getFieldProps("subject")}
                                 />
+                                {renderFieldError("subject")}
                             </div>
 
                             <div className="contact-field">
@@ -339,11 +431,11 @@ export default function Contact() {
                                 </label>
                                 <textarea
                                     id="contact-message"
-                                    name="message"
                                     rows={5}
                                     placeholder="Tell me about your project or idea..."
-                                    required
+                                    {...getFieldProps("message")}
                                 />
+                                {renderFieldError("message")}
                             </div>
 
 
@@ -354,6 +446,7 @@ export default function Contact() {
                                         siteKey={siteKey}
                                         onSuccess={(token) => {
                                             setTurnstileToken(token);
+                                            setTurnstileError("");
                                         }}
                                         onExpire={() => {
                                             setTurnstileToken(null);
@@ -361,6 +454,7 @@ export default function Contact() {
                                         }}
                                         onError={() => {
                                             setTurnstileToken(null);
+                                            setTurnstileError("Security verification could not load. Please refresh the page or email me directly.");
                                         }}
                                         options={{
                                             theme: "dark",
@@ -372,6 +466,11 @@ export default function Contact() {
                                 ) : (
                                     <p className="contact-status error" role="alert">
                                         Security verification is unavailable.
+                                    </p>
+                                )}
+                                {siteKey && turnstileError && (
+                                    <p className="contact-status error" role="alert">
+                                        {turnstileError}
                                     </p>
                                 )}
                             </div>

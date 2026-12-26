@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import {
     ArrowDown,
     ArrowUpRight,
+    Download,
 } from "lucide-react";
 
 import {
@@ -78,8 +79,13 @@ export default function Hero() {
                             <ArrowUpRight size={18} />
                         </a>
 
-                        <a href="#contact" className="btn-secondary">
-                            Let&apos;s Connect
+                        <a
+                            href="/resume/Sujal_Yadav_Resume.pdf"
+                            download="Sujal_Yadav_Resume.pdf"
+                            className="btn-secondary"
+                        >
+                            Download Resume
+                            <Download size={17} />
                         </a>
                     </motion.div>
 
